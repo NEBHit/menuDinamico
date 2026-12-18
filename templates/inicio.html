@@ -1,0 +1,51 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Inicio - {{ app_title | default('Municipalidad de 9 de Julio') }}{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-4">
+    <h5 class="font-heading font-weight-bold text-dark mb-1">
+      <i class="fa-solid fa-hand-sparkles text-success mr-2"></i>
+      Bienvenido/a, {{ request.session.get('nombre_apellido', request.session.get('user', '')) }}
+    </h5>
+  </div>
+</div>
+
+{% set grupos = request.state.menu_grupos if request.state.menu_grupos is defined else {} %}
+{% if grupos and grupos|length > 0 %}
+{% for nombre_grupo, items in grupos.items() %}
+<div class="mb-4">
+  <h6 class="font-heading font-weight-bold text-uppercase text-muted small mb-3">
+    {{ nombre_grupo }}
+  </h6>
+  <div class="row">
+    {% for item in items %}
+    <div class="col-md-4 col-lg-3 mb-3">
+      <a href="{{ item.ruta }}" class="text-decoration-none">
+        <div class="card border-0 shadow-sm h-100" style="border-left: 4px solid var(--muni-teal) !important;">
+          <div class="card-body d-flex align-items-center">
+            <div class="rounded-circle d-flex align-items-center justify-content-center mr-3"
+              style="width: 42px; height: 42px; background-color: #e6f4ea; color: #28a745; flex-shrink: 0;">
+              <i class="{{ item.icono }}"></i>
+            </div>
+            <div class="overflow-hidden">
+              <div class="font-weight-bold text-dark small text-truncate">{{ item.titulo }}</div>
+              <small class="text-muted text-truncate d-block">{{ item.ruta }}</small>
+            </div>
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="alert alert-warning border-0 shadow-sm small">
+  <i class="fa-solid fa-triangle-exclamation mr-2"></i>
+  Tu oficina aún no tiene opciones de menú habilitadas. Solicitá al área de <strong>SISTEMAS</strong> que configure tus
+  permisos.
+</div>
+{% endif %}
+{% endblock %}

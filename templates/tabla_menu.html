@@ -1,0 +1,192 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Opciones de Menú{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/css/reportes.css?v=1.0">
+{% endblock %}
+
+{% block content %}
+{% if error_msg %}
+<div class="alert alert-danger alert-dismissible fade show small shadow-sm" role="alert">
+  <i class="fa-solid fa-triangle-exclamation mr-1"></i> {{ error_msg }}
+  <button type="button" class="close" data-dismiss="alert">&times;</button>
+</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm mb-4 card-filtro-reporte">
+  <div class="card-body p-3">
+    <div class="d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fa-solid fa-bars text-secondary fs-5 mr-2"></i>
+        <div>
+          <h5 class="font-heading font-weight-bold text-dark mb-0">
+            OPCIONES DE MENÚ DEL SISTEMA
+          </h5>
+          <small class="text-muted">Catálogo de pantallas y secciones disponibles para asignar a cada oficina y rol.</small>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm btn-success font-weight-bold" data-toggle="modal" data-target="#add_Menu">
+        <i class="fa-solid fa-plus mr-1"></i> Nueva Opción de Menú
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="thead-light small text-uppercase font-weight-bold">
+          <tr>
+            <th class="text-center px-3 py-2" style="width: 110px;">Acciones</th>
+            <th class="py-2" style="width: 85px;">Orden</th>
+            <th class="py-2">Grupo / Sección</th>
+            <th class="py-2">Título en Menú</th>
+            <th class="py-2">Ruta (URL)</th>
+          </tr>
+        </thead>
+        <tbody class="small">
+          {% if menus and menus|length > 0 %}
+          {% for m in menus %}
+          <tr>
+            <td class="text-center px-3 py-2">
+              <button type="button" class="btn btn-sm btn-outline-success py-1 px-2"
+                onclick="abrirModalEditarMenu('{{ m.idMenu }}', '{{ m.titulo | e }}', '{{ m.ruta | e }}', '{{ m.icono | e }}', '{{ m.grupo | e }}', '{{ m.orden }}', '{{ 1 if m.activo else 0 }}')"
+                title="Editar opción de menú">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 ml-1"
+                onclick="confirmarEliminarMenu('{{ m.idMenu }}', '{{ m.titulo | e }}')"
+                title="Eliminar opción de menú">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+            <td class="py-2 font-weight-bold text-muted">#{{ m.orden }}</td>
+            <td class="py-2 text-muted font-weight-bold">{{ m.grupo }}</td>
+            <td class="py-2 font-weight-bold text-dark">
+              <i class="{{ m.icono }} text-success mr-2"></i>{{ m.titulo }}
+            </td>
+            <td class="py-2"><code>{{ m.ruta }}</code></td>
+          </tr>
+          {% endfor %}
+          {% else %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">No hay opciones de menú registradas.</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AGREGAR MENÚ -->
+<div class="modal fade" id="add_Menu" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form method="POST" action="/menus/agregar" class="modal-content border-0 shadow">
+      <div class="modal-header bg-dark text-white py-2 px-3">
+        <h6 class="modal-title font-weight-bold mb-0">
+          <i class="fa-solid fa-bars text-success mr-1"></i> Nueva Opción de Menú
+        </h6>
+        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+      </div>
+      <div class="modal-body p-4 small">
+        <div class="form-group">
+          <label class="font-weight-bold">Título visible en el Menú <span class="text-danger">*</span></label>
+          <input type="text" name="titulo" required placeholder="Ej. BANDEJA DE RECLAMOS" class="form-control form-control-sm">
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-7">
+            <label class="font-weight-bold">Ruta (URL) <span class="text-danger">*</span></label>
+            <input type="text" name="ruta" required placeholder="Ej. /reclamos" class="form-control form-control-sm no-uppercase">
+          </div>
+          <div class="form-group col-md-5">
+            <label class="font-weight-bold">Orden</label>
+            <input type="number" min="1" name="orden" value="{{ proximo_orden }}" required class="form-control form-control-sm">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-6 mb-0">
+            <label class="font-weight-bold">Grupo / Sección</label>
+            <input type="text" name="grupo" value="GESTIÓN" required class="form-control form-control-sm">
+          </div>
+          <div class="form-group col-md-6 mb-0">
+            <label class="font-weight-bold">Ícono FontAwesome</label>
+            <input type="text" name="icono" value="fa-solid fa-folder-open" class="form-control form-control-sm no-uppercase">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2 px-3 justify-content-between">
+        <button type="button" class="btn btn-sm btn-cancelar-suave px-3" data-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-sm btn-success font-weight-bold px-3">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL EDITAR MENÚ -->
+<div class="modal fade" id="edit_Menu" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form method="POST" action="/menus/editar" class="modal-content border-0 shadow">
+      <input type="hidden" name="idMenu" id="editIdMenu">
+      <input type="hidden" name="activo" id="editActivoMenu" value="1">
+      <div class="modal-header bg-dark text-white py-2 px-3">
+        <h6 class="modal-title font-weight-bold mb-0">
+          <i class="fa-solid fa-pen-to-square text-success mr-1"></i> Editar Opción de Menú
+        </h6>
+        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+      </div>
+      <div class="modal-body p-4 small">
+        <div class="form-group">
+          <label class="font-weight-bold">Título visible en el Menú <span class="text-danger">*</span></label>
+          <input type="text" name="titulo" id="editTituloMenu" required class="form-control form-control-sm">
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-7">
+            <label class="font-weight-bold">Ruta (URL) <span class="text-danger">*</span></label>
+            <input type="text" name="ruta" id="editRutaMenu" required class="form-control form-control-sm no-uppercase">
+          </div>
+          <div class="form-group col-md-5">
+            <label class="font-weight-bold">Orden</label>
+            <input type="number" min="1" name="orden" id="editOrdenMenu" required class="form-control form-control-sm">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-6 mb-0">
+            <label class="font-weight-bold">Grupo / Sección</label>
+            <input type="text" name="grupo" id="editGrupoMenu" required class="form-control form-control-sm">
+          </div>
+          <div class="form-group col-md-6 mb-0">
+            <label class="font-weight-bold">Ícono FontAwesome</label>
+            <input type="text" name="icono" id="editIconoMenu" class="form-control form-control-sm no-uppercase">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2 px-3 justify-content-between">
+        <button type="button" class="btn btn-sm btn-cancelar-suave px-3" data-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-sm btn-success font-weight-bold px-3">Actualizar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function abrirModalEditarMenu(id, titulo, ruta, icono, grupo, orden, activo) {
+    document.getElementById('editIdMenu').value = id;
+    document.getElementById('editTituloMenu').value = titulo;
+    document.getElementById('editRutaMenu').value = ruta;
+    document.getElementById('editIconoMenu').value = icono;
+    document.getElementById('editGrupoMenu').value = grupo;
+    document.getElementById('editOrdenMenu').value = orden;
+    document.getElementById('editActivoMenu').value = activo || '1';
+    $('#edit_Menu').modal('show');
+  }
+
+  function confirmarEliminarMenu(id, titulo) {
+    if (confirm(`¿Está seguro de eliminar la opción de menú "${titulo}"?`)) {
+      eliminarEntidad(`/menus/${id}`);
+    }
+  }
+</script>
+{% endblock %}

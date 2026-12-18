@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sistema Municipal de Gestión por Oficinas" />
+
+  <title>{% block title %}Municipalidad de 9 de Julio{% endblock %}</title>
+  <link rel="icon" type="image/png" href="/static/imagenes/favicon-16x16.png" sizes="16x16">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Open+Sans:wght@400;600&display=swap"
+    rel="stylesheet">
+
+  <!-- Bootstrap 4.3 & Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Scripts base -->
+  <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/popper.js@1.14.7/dist/umd/popper.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/js/bootstrap.min.js"></script>
+  <script type="text/javascript" src="/static/js/funciones.js"></script>
+
+  <!-- Hoja de Estilos General del Sistema -->
+  <link rel="stylesheet" href="/static/css/estilos.css">
+
+  {% block head %}{% endblock %}
+</head>
+
+<body>
+
+  {% if request.session.get("user") %}
+  <!-- VISTA AUTENTICADA: CON MENÚ LATERAL DINÁMICO POR OFICINA -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Sidebar Izquierdo Dinámico -->
+  {% include "layouts/header.html" %}
+
+  <!-- Contenedor Principal -->
+  <div class="main-panel">
+    <main class="main-body">
+
+      <!-- Barra móvil para desplegar el menú -->
+      <div class="d-lg-none mb-3 d-flex align-items-center justify-content-between bg-white p-2 rounded shadow-sm">
+        <button type="button" id="toggleSidebar" class="btn btn-sm btn-success font-weight-bold">
+          <i class="fa-solid fa-bars mr-1"></i> Menú
+        </button>
+        <span class="small font-weight-bold text-dark">
+          {{ request.session.get('oficina_nombre', 'OFICINA') }}
+        </span>
+      </div>
+
+      <!-- Banner Institucional -->
+      <div class="position-relative overflow-hidden p-4 mb-4 rounded shadow-sm text-white no-print" style="
+          background: linear-gradient(135deg, #343a40 0%, #495057 100%);
+          border-bottom: 3px solid var(--muni-teal);
+      ">
+        <div class="row align-items-center py-1 px-2">
+          <div class="col-md-8">
+            <!-- TODO: Reemplazar por el título de cada aplicación (o parametrizar desde .env / settings) -->
+            <h3 class="font-heading font-weight-bold mb-1">Municipalidad de 9 de Julio</h3>
+          </div>
+          <div class="col-md-4 text-md-right mt-3 mt-md-0">
+            <span class="badge mb-2 px-3 py-1 font-weight-normal text-uppercase"
+              style="background-color: var(--muni-magenta); letter-spacing: 0.5px;">
+              Oficina: {{ request.session.get('oficina_nombre', 'SIN OFICINA') }}
+            </span>
+            <span class="text-white-50 small d-block">
+              <i class="fa-solid fa-user-check mr-1"></i> Usuario: <strong>{{ request.session.get('user', '')
+                }}</strong>
+            </span>
+            <span class="text-white-50 small d-block mt-1">
+              <i class="fa-solid fa-shield-halved mr-1"></i> Rol: <strong>{{ request.session.get('rol_nombre', 'ADMIN')
+                }}</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZONA DINÁMICA -->
+      <section id="zona-dinamica">
+      {% set app_bg = request.app.state.settings.APP_BG_IMAGE if request.app.state.settings is defined else '' %}
+      <section id="zona-dinamica" class="zona-dinamica-bg"{% if app_bg %} style="--app-bg-image: url('{{ app_bg }}');"{% endif %}>
+        {% block content %}{% endblock %}
+      </section>
+
+    </main>
+
+    {% include "layouts/footer.html" %}
+  </div>
+
+  <script>
+    $('#toggleSidebar, #sidebarOverlay').on('click', function () {
+      $('#sidebar').toggleClass('show');
+      $('#sidebarOverlay').toggleClass('show');
+    });
+  </script>
+
+  {% else %}
+  <!-- VISTA NO AUTENTICADA (LOGIN) -->
+  <main class="container">
+    {% block contentLogin %}{% endblock %}
+  </main>
+  {% include "layouts/footer.html" %}
+  {% endif %}
+
+</body>
+
+</html>

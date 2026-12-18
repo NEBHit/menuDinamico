@@ -1,0 +1,235 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Usuarios del Sistema{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/css/reportes.css?v=1.0">
+{% endblock %}
+
+{% block content %}
+{% if error_msg %}
+<div class="alert alert-danger alert-dismissible fade show small shadow-sm" role="alert">
+  <i class="fa-solid fa-triangle-exclamation mr-1"></i> {{ error_msg }}
+  <button type="button" class="close" data-dismiss="alert">&times;</button>
+</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm mb-4 card-filtro-reporte">
+  <div class="card-body p-3">
+    <div class="d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2">
+        <i class="fa-solid fa-users text-secondary fs-5 mr-2"></i>
+        <div>
+          <h5 class="font-heading font-weight-bold text-dark mb-0">
+            USUARIOS DEL SISTEMA
+          </h5>
+          <small class="text-muted">Administración de usuarios asignados a cada oficina municipal y su rol de acceso.</small>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm btn-success font-weight-bold" data-toggle="modal" data-target="#add_Usuario">
+        <i class="fa-solid fa-plus mr-1"></i> Nuevo Usuario
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="thead-light small text-uppercase font-weight-bold">
+          <tr>
+            <th class="text-center px-3 py-2" style="width: 110px;">Acciones</th>
+            <th class="py-2">Usuario</th>
+            <th class="py-2">Apellido</th>
+            <th class="py-2">Nombre</th>
+            <th class="py-2">Oficina Asignada</th>
+            <th class="py-2">Rol</th>
+            <th class="py-2">Correo Electrónico</th>
+          </tr>
+        </thead>
+        <tbody class="small">
+          {% if usuarios and usuarios|length > 0 %}
+          {% for usr in usuarios %}
+          <tr>
+            <td class="text-center px-3 py-2">
+              <button type="button" class="btn btn-sm btn-outline-success py-1 px-2"
+                onclick="abrirModalEditarUsuario('{{ usr.idUsuario }}', '{{ usr.usuario | e }}', '{{ (usr.apellido or '') | e }}', '{{ (usr.nombre or '') | e }}', '{{ (usr.email or '') | e }}', '{{ usr.idOficina }}', '{{ usr.idRol }}', '{{ 1 if usr.activo else 0 }}')"
+                title="Editar usuario">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 ml-1"
+                onclick="confirmarEliminarUsuario('{{ usr.idUsuario }}', '{{ usr.usuario | e }}')"
+                title="Eliminar usuario">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+            <td class="py-2 font-weight-bold text-dark">{{ usr.usuario }}</td>
+            <td class="py-2">{{ usr.apellido or '--' }}</td>
+            <td class="py-2">{{ usr.nombre or '--' }}</td>
+            <td class="py-2">
+              <span class="badge badge-success px-2 py-1">{{ usr.oficina.nombre if usr.oficina else '--' }}</span>
+            </td>
+            <td class="py-2 font-weight-bold text-muted">{{ usr.rol.nombre if usr.rol else 'ADMIN' }}</td>
+            <td class="py-2 text-muted">{{ usr.email or '--' }}</td>
+          </tr>
+          {% endfor %}
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">No hay usuarios registrados.</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AGREGAR USUARIO -->
+<div class="modal fade" id="add_Usuario" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form method="POST" action="/usuarios/agregar" class="modal-content border-0 shadow">
+      <div class="modal-header bg-dark text-white py-2 px-3">
+        <h6 class="modal-title font-weight-bold mb-0">
+          <i class="fa-solid fa-user-plus text-success mr-1"></i> Nuevo Usuario
+        </h6>
+        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+      </div>
+      <div class="modal-body p-4 small">
+        <div class="form-row">
+          <div class="form-group col-md-6">
+            <label class="font-weight-bold">Usuario <span class="text-danger">*</span></label>
+            <input type="text" name="usuario" required placeholder="Ej. JPEREZ" class="form-control form-control-sm">
+          </div>
+          <div class="form-group col-md-6">
+            <label class="font-weight-bold">Contraseña <span class="text-danger">*</span></label>
+            <input type="password" name="clave" required placeholder="Clave inicial" class="form-control form-control-sm">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-6">
+            <label class="font-weight-bold">Apellido</label>
+            <input type="text" name="apellido" placeholder="Ej. PÉREZ" class="form-control form-control-sm">
+          </div>
+          <div class="form-group col-md-6">
+            <label class="font-weight-bold">Nombre</label>
+            <input type="text" name="nombre" placeholder="Ej. JUAN" class="form-control form-control-sm">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="font-weight-bold">Correo Electrónico</label>
+          <input type="email" name="email" placeholder="usuario@9dejulio.gov.ar" class="form-control form-control-sm no-uppercase">
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-6 mb-0">
+            <label class="font-weight-bold">Oficina <span class="text-danger">*</span></label>
+            <select name="idOficina" required class="form-control form-control-sm">
+              <option value="">-- Seleccionar Oficina --</option>
+              {% for ofi in oficinas %}
+              <option value="{{ ofi.idOficina }}">{{ ofi.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group col-md-6 mb-0">
+            <label class="font-weight-bold">Rol <span class="text-danger">*</span></label>
+            <select name="idRol" required class="form-control form-control-sm">
+              {% for rol in roles %}
+              <option value="{{ rol.idRol }}" {% if rol.nombre == 'ADMIN' %}selected{% endif %}>{{ rol.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2 px-3 justify-content-between">
+        <button type="button" class="btn btn-sm btn-cancelar-suave px-3" data-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-sm btn-success font-weight-bold px-3">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL EDITAR USUARIO -->
+<div class="modal fade" id="edit_Usuario" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form method="POST" action="/usuarios/editar" class="modal-content border-0 shadow">
+      <input type="hidden" name="idUsuario" id="editIdUsuario">
+      <input type="hidden" name="activo" id="editActivoUsuario" value="1">
+      <div class="modal-header bg-dark text-white py-2 px-3">
+        <h6 class="modal-title font-weight-bold mb-0">
+          <i class="fa-solid fa-pen-to-square text-success mr-1"></i> Editar Usuario
+        </h6>
+        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+      </div>
+      <div class="modal-body p-4 small">
+        <div class="form-row">
+          <div class="form-group col-md-6">
+            <label class="font-weight-bold">Usuario <span class="text-danger">*</span></label>
+            <input type="text" name="usuario" id="editUsuarioNombre" required class="form-control form-control-sm">
+          </div>
+          <div class="form-group col-md-6">
+            <label class="font-weight-bold">Nueva Contraseña (Opcional)</label>
+            <input type="password" name="clave" id="editUsuarioClave" placeholder="Dejar vacío para no cambiar" class="form-control form-control-sm">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-6">
+            <label class="font-weight-bold">Apellido</label>
+            <input type="text" name="apellido" id="editUsuarioApellido" class="form-control form-control-sm">
+          </div>
+          <div class="form-group col-md-6">
+            <label class="font-weight-bold">Nombre</label>
+            <input type="text" name="nombre" id="editUsuarioNombrePersona" class="form-control form-control-sm">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="font-weight-bold">Correo Electrónico</label>
+          <input type="email" name="email" id="editUsuarioEmail" class="form-control form-control-sm no-uppercase">
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-6 mb-0">
+            <label class="font-weight-bold">Oficina <span class="text-danger">*</span></label>
+            <select name="idOficina" id="editUsuarioOficina" required class="form-control form-control-sm">
+              {% for ofi in oficinas %}
+              <option value="{{ ofi.idOficina }}">{{ ofi.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group col-md-6 mb-0">
+            <label class="font-weight-bold">Rol <span class="text-danger">*</span></label>
+            <select name="idRol" id="editUsuarioRol" required class="form-control form-control-sm">
+              {% for rol in roles %}
+              <option value="{{ rol.idRol }}">{{ rol.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer py-2 px-3 justify-content-between">
+        <button type="button" class="btn btn-sm btn-cancelar-suave px-3" data-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-sm btn-success font-weight-bold px-3">Actualizar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function abrirModalEditarUsuario(id, usuario, apellido, nombre, email, idOficina, idRol, activo) {
+    document.getElementById('editIdUsuario').value = id;
+    document.getElementById('editUsuarioNombre').value = usuario;
+    document.getElementById('editUsuarioClave').value = '';
+    document.getElementById('editUsuarioApellido').value = apellido;
+    document.getElementById('editUsuarioNombrePersona').value = nombre;
+    document.getElementById('editUsuarioEmail').value = email;
+    document.getElementById('editUsuarioOficina').value = idOficina;
+    document.getElementById('editUsuarioRol').value = idRol;
+    document.getElementById('editActivoUsuario').value = activo || '1';
+    $('#edit_Usuario').modal('show');
+  }
+
+  function confirmarEliminarUsuario(id, usuario) {
+    if (confirm(`¿Está seguro de eliminar al usuario "${usuario}"?`)) {
+      eliminarEntidad(`/usuarios/${id}`);
+    }
+  }
+</script>
+{% endblock %}

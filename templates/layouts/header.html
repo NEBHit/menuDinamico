@@ -1,0 +1,70 @@
+<!-- templates/layouts/header.html - Menú Lateral 100% Dinámico por Oficina y Rol -->
+<aside class="app-sidebar" id="sidebar">
+
+  <!-- Encabezado Institucional -->
+  <div class="brand px-3 py-3 text-center d-flex flex-column align-items-center">
+    <div class="bg-white d-flex align-items-center justify-content-center shadow-sm mb-2 w-100"
+      style="max-width: 224px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);">
+      <img src="/static/imagenes/logo.jpg" alt="Municipalidad de 9 de Julio"
+        style="width: 100%; height: auto; display: block; object-fit: contain; image-rendering: -webkit-optimize-contrast;"
+        onerror="this.src='/static/imagenes/favicon-16x16.png'">
+    </div>
+
+    <div style="line-height: 1.25; width: 100%;">
+      <span class="d-block text-uppercase font-weight-bold"
+        style="color: var(--muni-magenta); font-size: 0.7rem; letter-spacing: 0.05em; white-space: normal;">
+      </span>
+    </div>
+  </div>
+
+  <!-- Menú Dinámico cargado desde OficinaMenu -->
+  <nav class="menu-list">
+    <a href="/inicio" class="sidebar-link {% if request.url.path == '/inicio' %}active{% endif %}">
+      <i class="fa-solid fa-house"></i>
+      <span>Inicio</span>
+    </a>
+
+    {% set grupos = request.state.menu_grupos if request.state.menu_grupos is defined else {} %}
+    {% if grupos and grupos|length > 0 %}
+    {% for nombre_grupo, items in grupos.items() %}
+    <div class="sidebar-title mt-2">{{ nombre_grupo }}</div>
+    {% for item in items %}
+    <a href="{{ item.ruta }}"
+      class="sidebar-link {% if request.url.path == item.ruta or request.url.path.startswith(item.ruta ~ '/') %}active{% endif %}">
+      <i class="{{ item.icono }}"></i>
+      <span>{{ item.titulo }}</span>
+    </a>
+    {% endfor %}
+    {% endfor %}
+    {% else %}
+    <div class="px-3 py-3 text-white-50 small">
+      <i class="fa-solid fa-circle-info mr-1"></i>
+      Sin opciones de menú asignadas para esta oficina.
+    </div>
+    {% endif %}
+  </nav>
+
+  <!-- Usuario y Salida -->
+  <div class="p-3" style="background-color: var(--sidebar-accent-bg); border-top: 1px solid rgba(255,255,255,0.1);">
+    <div class="d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center overflow-hidden">
+        <div class="rounded-circle d-flex align-items-center justify-content-center text-white font-weight-bold mr-2"
+          style="width: 32px; height: 32px; background-color: var(--muni-teal); font-size: 0.8rem; flex-shrink: 0;">
+          {{ (request.session.get('user', 'U')[:1]) | upper }}
+        </div>
+        <div class="overflow-hidden">
+          <span class="d-block text-white font-weight-bold small text-truncate" style="max-width: 120px;">
+            {{ request.session.get('user', 'Usuario') }}
+          </span>
+          <small class="text-white-50 d-block text-truncate" style="font-size: 0.65rem; max-width: 120px;">
+            {{ request.session.get('oficina_nombre', '') }}
+          </small>
+        </div>
+      </div>
+      <a href="/logout" class="text-white-50 hover-white p-1" title="Cerrar Sesión">
+        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+      </a>
+    </div>
+  </div>
+
+</aside>

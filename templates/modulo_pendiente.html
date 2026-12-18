@@ -1,0 +1,24 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}{{ menu_titulo }} - En Construcción{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-5">
+    <div class="mb-3">
+      <i class="{{ menu_icono | default('fa-solid fa-screwdriver-wrench') }} text-success fa-3x"></i>
+    </div>
+    <h4 class="font-heading font-weight-bold text-dark mb-2">{{ menu_titulo }}</h4>
+    <p class="text-muted small mb-1">
+      Ruta habilitada correctamente: <code>{{ menu_ruta }}</code>
+    </p>
+    <p class="text-muted small mb-4">
+      Acceso verificado para la oficina <strong>{{ request.session.get('oficina_nombre', '') }}</strong>.
+      Esta pantalla está lista para conectar la funcionalidad del módulo correspondiente.
+    </p>
+    <a href="/inicio" class="btn btn-sm btn-success font-weight-bold px-4">
+      <i class="fa-solid fa-arrow-left mr-1"></i> Volver al Inicio
+    </a>
+  </div>
+</div>
+{% endblock %}

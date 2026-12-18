@@ -1,0 +1,21 @@
+{% extends "layouts/layout.html" %}
+
+{% block title %}Acceso Denegado{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center py-5">
+    <div class="mb-3">
+      <i class="fa-solid fa-ban text-danger fa-4x"></i>
+    </div>
+    <h4 class="font-heading font-weight-bold text-dark mb-2">Acceso No Autorizado</h4>
+    <p class="text-muted small mb-4">
+      La oficina <strong>{{ request.session.get('oficina_nombre', '') }}</strong> (Rol: <strong>{{ request.session.get('rol_nombre', '') }}</strong>)
+      no posee permisos habilitados para ingresar a esta sección.
+    </p>
+    <a href="/inicio" class="btn btn-sm btn-success font-weight-bold px-4">
+      <i class="fa-solid fa-house mr-1"></i> Volver al Inicio
+    </a>
+  </div>
+</div>
+{% endblock %}
