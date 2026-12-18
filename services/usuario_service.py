@@ -10,7 +10,7 @@ from sqlmodel import Session
 
 from config.settings import settings
 from models.usuario_model import UsuarioModel
-from repositories import usuario_repo
+from repositories import usuario_repo, usuarioMenu_repo
 
 
 class UsuarioService:
@@ -127,6 +127,12 @@ class UsuarioService:
     def listar_usuarios(self) -> List[UsuarioModel]:
         return usuario_repo.get_all(self.session)
 
+    def listar_usuarios_por_oficina(self, id_oficina: int, solo_activos: bool = False) -> List[UsuarioModel]:
+        return usuario_repo.get_by_oficina(self.session, id_oficina, solo_activos=solo_activos)
+
+    def contar_permisos_por_usuario(self) -> dict:
+        return usuarioMenu_repo.count_permisos_por_usuario_map(self.session)
+
     def obtener_por_id(self, id_usuario: int) -> Optional[UsuarioModel]:
         return usuario_repo.get_by_idUsuario(self.session, id_usuario)
 
@@ -138,7 +144,6 @@ class UsuarioService:
         usuario: str,
         clave: str,
         id_oficina: int,
-        id_rol: int = 1,
         apellido: Optional[str] = None,
         nombre: Optional[str] = None,
         email: Optional[str] = None,
@@ -153,7 +158,6 @@ class UsuarioService:
             nombre=nombre.strip().upper() if nombre and nombre.strip() else None,
             email=email.strip().lower() if email and email.strip() else None,
             idOficina=id_oficina,
-            idRol=id_rol,
             activo=True,
         )
         return usuario_repo.create(self.session, nuevo)
@@ -163,7 +167,6 @@ class UsuarioService:
         id_usuario: int,
         usuario: str,
         id_oficina: int,
-        id_rol: int,
         apellido: Optional[str] = None,
         nombre: Optional[str] = None,
         email: Optional[str] = None,
@@ -173,16 +176,19 @@ class UsuarioService:
         user = usuario_repo.get_by_idUsuario(self.session, id_usuario)
         if not user:
             return None
+        cambio_oficina = user.idOficina != id_oficina
         user.usuario = usuario.strip().upper()
         user.idOficina = id_oficina
-        user.idRol = id_rol
         user.apellido = apellido.strip().upper() if apellido and apellido.strip() else None
         user.nombre = nombre.strip().upper() if nombre and nombre.strip() else None
         user.email = email.strip().lower() if email and email.strip() else None
         user.activo = activo
         if clave and clave.strip():
             user.clave = self.hash_password(clave)
-        return usuario_repo.update(self.session, user)
+        actualizado = usuario_repo.update(self.session, user)
+        if cambio_oficina:
+            usuarioMenu_repo.limpiar_permisos_fuera_de_oficina(self.session, id_usuario, id_oficina)
+        return actualizado
 
     def eliminar_usuario(self, id_usuario: int) -> str:
         user = usuario_repo.get_by_idUsuario(self.session, id_usuario)

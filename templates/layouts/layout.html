@@ -67,18 +67,22 @@
             <h3 class="font-heading font-weight-bold mb-1">Municipalidad de 9 de Julio</h3>
           </div>
           <div class="col-md-4 text-md-right mt-3 mt-md-0">
-            <span class="badge mb-2 px-3 py-1 font-weight-normal text-uppercase"
-              style="background-color: var(--muni-magenta); letter-spacing: 0.5px;">
+            <span class="badge mb-2 px-3 py-1 font-weight-normal text-uppercase text-white"
+              style="background-color: {{ request.session.get('oficina_color', 'var(--muni-magenta)') }}; letter-spacing: 0.5px;">
               Oficina: {{ request.session.get('oficina_nombre', 'SIN OFICINA') }}
             </span>
             <span class="text-white-50 small d-block">
               <i class="fa-solid fa-user-check mr-1"></i> Usuario: <strong>{{ request.session.get('user', '')
                 }}</strong>
             </span>
+            {% if request.state.rol_actual is defined and request.state.rol_actual %}
             <span class="text-white-50 small d-block mt-1">
-              <i class="fa-solid fa-shield-halved mr-1"></i> Rol: <strong>{{ request.session.get('rol_nombre', 'ADMIN')
-                }}</strong>
+              <i class="fa-solid fa-shield-halved mr-1"></i> Permiso: <strong>{{ request.state.rol_actual }}</strong>
+              {% if request.state.solo_lectura %}
+              <span class="badge badge-secondary ml-1">Solo Lectura</span>
+              {% endif %}
             </span>
+            {% endif %}
           </div>
         </div>
       </div>

@@ -7,6 +7,8 @@
 {% endblock %}
 
 {% block content %}
+{% set solo_lectura = request.state.solo_lectura if request.state.solo_lectura is defined else False %}
+
 {% if error_msg %}
 <div class="alert alert-danger alert-dismissible fade show small shadow-sm" role="alert">
   <i class="fa-solid fa-triangle-exclamation mr-1"></i> {{ error_msg }}
@@ -16,54 +18,98 @@
 
 <div class="card border-0 shadow-sm mb-4 card-filtro-reporte">
   <div class="card-body p-3">
-    <div class="d-flex align-items-center justify-content-between">
+    <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 12px;">
       <div class="d-flex align-items-center gap-2">
         <i class="fa-solid fa-bars text-secondary fs-5 mr-2"></i>
         <div>
           <h5 class="font-heading font-weight-bold text-dark mb-0">
             OPCIONES DE MENÚ DEL SISTEMA
           </h5>
-          <small class="text-muted">Catálogo de pantallas y secciones disponibles para asignar a cada oficina y rol.</small>
+          <small class="text-muted">Catálogo de pantallas agrupado por oficina asignada.</small>
         </div>
       </div>
-      <button type="button" class="btn btn-sm btn-success font-weight-bold" data-toggle="modal" data-target="#add_Menu">
-        <i class="fa-solid fa-plus mr-1"></i> Nueva Opción de Menú
-      </button>
+      <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+        <form method="GET" action="/menus" class="d-flex align-items-center mb-0">
+          <select name="idOficina" class="form-control form-control-sm" onchange="this.form.submit()"
+            style="min-width: 210px;">
+            <option value="">Todas las oficinas</option>
+            {% for ofi in oficinas %}
+            <option value="{{ ofi.idOficina }}" {% if filtro_oficina == ofi.idOficina %}selected{% endif %}>
+              {{ ofi.nombre }}
+            </option>
+            {% endfor %}
+          </select>
+        </form>
+        {% if not solo_lectura %}
+        <button type="button" class="btn btn-sm btn-success font-weight-bold" data-toggle="modal"
+          data-target="#add_Menu">
+          <i class="fa-solid fa-plus mr-1"></i> Nueva Opción de Menú
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    <div class="mt-3 pt-2 border-top small text-muted bg-light rounded px-3 py-2">
+      <div class="mb-1">
+        <i class="fa-solid fa-circle-info text-success mr-1"></i>
+        <strong>Qué podés hacer acá:</strong> dar de alta, editar, reordenar (con corrimiento automático) o eliminar pantallas del sistema y elegir a qué <strong>oficina/s</strong> corresponde cada una.
+      </div>
+      <div>
+        <i class="fa-solid fa-diagram-project text-secondary mr-1"></i>
+        <strong>Cómo se relaciona:</strong> vincular un menú a una oficina lo deja <strong>disponible para esa oficina</strong>, pero ningún usuario lo verá todavía hasta habilitarlo individualmente (y asignarle su rol) en <strong>Permisos por Usuario</strong>.
+      </div>
     </div>
   </div>
 </div>
 
-<div class="card border-0 shadow-sm">
+{% if grupos_oficina and grupos_oficina|length > 0 %}
+{% for grp in grupos_oficina %}
+{% set ofi = grp.oficina %}
+<div class="card border-0 shadow-sm mb-4" style="border-left: 5px solid {{ ofi.color or '#00897b' }} !important;">
+  <div class="card-header bg-white border-bottom py-2 px-3 d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center" style="gap: 8px;">
+      <span class="badge px-2 py-1 text-white" style="background-color: {{ ofi.color or '#00897b' }}; font-size: 0.8rem;">
+        <i class="fa-solid fa-building-columns mr-1"></i> {{ ofi.nombre }}
+      </span>
+      <small class="text-muted font-weight-bold">
+        {{ grp.menus|length }} {{ 'opción' if grp.menus|length == 1 else 'opciones' }}
+      </small>
+    </div>
+    {% if ofi.descripcion %}
+    <small class="text-muted d-none d-md-inline">{{ ofi.descripcion }}</small>
+    {% endif %}
+  </div>
   <div class="card-body p-0">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0">
         <thead class="thead-light small text-uppercase font-weight-bold">
           <tr>
+            {% if not solo_lectura %}
             <th class="text-center px-3 py-2" style="width: 110px;">Acciones</th>
-            <th class="py-2" style="width: 85px;">Orden</th>
-            <th class="py-2">Grupo / Sección</th>
-            <th class="py-2">Título en Menú</th>
+            {% endif %}
+            <th class="py-2" style="width: 80px;">Orden</th>
+            <th class="py-2" style="width: 42%;">Título en Menú</th>
             <th class="py-2">Ruta (URL)</th>
           </tr>
         </thead>
         <tbody class="small">
-          {% if menus and menus|length > 0 %}
-          {% for m in menus %}
+          {% if grp.menus and grp.menus|length > 0 %}
+          {% for m in grp.menus %}
+          {% set ids_m = mapa_ofis_ids.get(m.idMenu, []) %}
           <tr>
+            {% if not solo_lectura %}
             <td class="text-center px-3 py-2">
               <button type="button" class="btn btn-sm btn-outline-success py-1 px-2"
-                onclick="abrirModalEditarMenu('{{ m.idMenu }}', '{{ m.titulo | e }}', '{{ m.ruta | e }}', '{{ m.icono | e }}', '{{ m.grupo | e }}', '{{ m.orden }}', '{{ 1 if m.activo else 0 }}')"
+                onclick="abrirModalEditarMenu('{{ m.idMenu }}', '{{ m.titulo | e }}', '{{ m.ruta | e }}', '{{ m.icono | e }}', '{{ m.orden }}', '{{ ids_m | join(',') }}', '{{ 1 if m.activo else 0 }}')"
                 title="Editar opción de menú">
                 <i class="fa-solid fa-pen-to-square"></i>
               </button>
               <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 ml-1"
-                onclick="confirmarEliminarMenu('{{ m.idMenu }}', '{{ m.titulo | e }}')"
-                title="Eliminar opción de menú">
+                onclick="confirmarEliminarMenu('{{ m.idMenu }}', '{{ m.titulo | e }}')" title="Eliminar opción de menú">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </td>
+            {% endif %}
             <td class="py-2 font-weight-bold text-muted">#{{ m.orden }}</td>
-            <td class="py-2 text-muted font-weight-bold">{{ m.grupo }}</td>
             <td class="py-2 font-weight-bold text-dark">
               <i class="{{ m.icono }} text-success mr-2"></i>{{ m.titulo }}
             </td>
@@ -72,7 +118,9 @@
           {% endfor %}
           {% else %}
           <tr>
-            <td colspan="5" class="text-center text-muted py-4">No hay opciones de menú registradas.</td>
+            <td colspan="{{ 3 if solo_lectura else 4 }}" class="text-center text-muted py-3">
+              Esta oficina todavía no tiene opciones de menú asignadas.
+            </td>
           </tr>
           {% endif %}
         </tbody>
@@ -80,7 +128,72 @@
     </div>
   </div>
 </div>
+{% endfor %}
+{% endif %}
 
+{% if menus_sin_oficina and menus_sin_oficina|length > 0 %}
+<div class="card border-0 shadow-sm mb-4" style="border-left: 5px solid #94a3b8 !important;">
+  <div class="card-header bg-white border-bottom py-2 px-3 d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center" style="gap: 8px;">
+      <span class="badge badge-secondary px-2 py-1" style="font-size: 0.8rem;">
+        <i class="fa-solid fa-circle-exclamation mr-1"></i> SIN OFICINA ASIGNADA
+      </span>
+      <small class="text-muted font-weight-bold">{{ menus_sin_oficina|length }}</small>
+    </div>
+    <small class="text-muted">Editá estas opciones para asignarlas a una o más oficinas.</small>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="thead-light small text-uppercase font-weight-bold">
+          <tr>
+            {% if not solo_lectura %}
+            <th class="text-center px-3 py-2" style="width: 110px;">Acciones</th>
+            {% endif %}
+            <th class="py-2" style="width: 80px;">Orden</th>
+            <th class="py-2">Título en Menú</th>
+            <th class="py-2">Ruta (URL)</th>
+          </tr>
+        </thead>
+        <tbody class="small">
+          {% for m in menus_sin_oficina %}
+          <tr>
+            {% if not solo_lectura %}
+            <td class="text-center px-3 py-2">
+              <button type="button" class="btn btn-sm btn-outline-success py-1 px-2"
+                onclick="abrirModalEditarMenu('{{ m.idMenu }}', '{{ m.titulo | e }}', '{{ m.ruta | e }}', '{{ m.icono | e }}', '{{ m.orden }}', '', '{{ 1 if m.activo else 0 }}')"
+                title="Editar opción de menú">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 ml-1"
+                onclick="confirmarEliminarMenu('{{ m.idMenu }}', '{{ m.titulo | e }}')" title="Eliminar opción de menú">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+            {% endif %}
+            <td class="py-2 font-weight-bold text-muted">#{{ m.orden }}</td>
+            <td class="py-2 font-weight-bold text-dark">
+              <i class="{{ m.icono }} text-success mr-2"></i>{{ m.titulo }}
+            </td>
+            <td class="py-2"><code>{{ m.ruta }}</code></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if (not grupos_oficina or grupos_oficina|length == 0) and (not menus_sin_oficina or menus_sin_oficina|length == 0) %}
+<div class="card border-0 shadow-sm">
+  <div class="card-body text-center text-muted py-4 small">
+    No hay opciones de menú registradas.
+  </div>
+</div>
+{% endif %}
+
+{% if not solo_lectura %}
 <!-- MODAL AGREGAR MENÚ -->
 <div class="modal fade" id="add_Menu" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" role="document">
@@ -94,27 +207,48 @@
       <div class="modal-body p-4 small">
         <div class="form-group">
           <label class="font-weight-bold">Título visible en el Menú <span class="text-danger">*</span></label>
-          <input type="text" name="titulo" required placeholder="Ej. BANDEJA DE RECLAMOS" class="form-control form-control-sm">
+          <input type="text" name="titulo" required placeholder="Ej. BANDEJA DE RECLAMOS"
+            class="form-control form-control-sm">
+          <small class="form-text text-muted">Texto que verá el usuario en el menú lateral y en la pantalla de inicio.</small>
         </div>
         <div class="form-row">
           <div class="form-group col-md-7">
             <label class="font-weight-bold">Ruta (URL) <span class="text-danger">*</span></label>
-            <input type="text" name="ruta" required placeholder="Ej. /reclamos" class="form-control form-control-sm no-uppercase">
+            <input type="text" name="ruta" required placeholder="Ej. /reclamos"
+              class="form-control form-control-sm no-uppercase">
+            <small class="form-text text-muted">Dirección de uso interno (empieza con "/", sin espacios y única) e indica donde debe rutear en FastApi (Solo uso de Sistemas).</small>
           </div>
           <div class="form-group col-md-5">
             <label class="font-weight-bold">Orden</label>
-            <input type="number" min="1" name="orden" value="{{ proximo_orden }}" required class="form-control form-control-sm">
+            <input type="number" min="1" name="orden" value="{{ proximo_orden }}" required
+              class="form-control form-control-sm">
+            <small class="form-text text-muted">Posición en el menú (1 = primero). Si ya existe, reordena automáticamente los demás.</small>
           </div>
         </div>
-        <div class="form-row">
-          <div class="form-group col-md-6 mb-0">
-            <label class="font-weight-bold">Grupo / Sección</label>
-            <input type="text" name="grupo" value="GESTIÓN" required class="form-control form-control-sm">
+        <div class="form-group">
+          <label class="font-weight-bold">Ícono FontAwesome</label>
+          <input type="text" name="icono" value="fa-solid fa-folder-open"
+            class="form-control form-control-sm no-uppercase">
+          <small class="form-text text-muted">Clase del ícono que acompaña al título (ej. <code>fa-solid fa-folder-open</code>, <code>fa-solid fa-users</code>).</small>
+        </div>
+        <div class="form-group mb-0">
+          <label class="font-weight-bold">Oficinas a las que corresponde</label>
+          <div class="border rounded p-2 bg-light" style="max-height: 150px; overflow-y: auto;">
+            {% for ofi in oficinas %}
+            <div class="custom-control custom-checkbox mb-1">
+              <input type="checkbox" class="custom-control-input" name="oficinasSeleccionadas"
+                value="{{ ofi.idOficina }}" id="addOfi_{{ ofi.idOficina }}"
+                {% if filtro_oficina == ofi.idOficina %}checked{% endif %}>
+              <label class="custom-control-label d-flex align-items-center" for="addOfi_{{ ofi.idOficina }}"
+                style="cursor: pointer; text-transform: none !important; font-weight: 600 !important;">
+                <span class="badge px-2 py-1 text-white" style="background-color: {{ ofi.color or '#00897b' }};">
+                  {{ ofi.nombre }}
+                </span>
+              </label>
+            </div>
+            {% endfor %}
           </div>
-          <div class="form-group col-md-6 mb-0">
-            <label class="font-weight-bold">Ícono FontAwesome</label>
-            <input type="text" name="icono" value="fa-solid fa-folder-open" class="form-control form-control-sm no-uppercase">
-          </div>
+          <small class="form-text text-muted">Tildá las oficinas que tendrán disponible esta opción (luego se habilita por usuario en Permisos).</small>
         </div>
       </div>
       <div class="modal-footer py-2 px-3 justify-content-between">
@@ -141,26 +275,42 @@
         <div class="form-group">
           <label class="font-weight-bold">Título visible en el Menú <span class="text-danger">*</span></label>
           <input type="text" name="titulo" id="editTituloMenu" required class="form-control form-control-sm">
+          <small class="form-text text-muted">Texto que verá el usuario en el menú lateral y en la pantalla de inicio.</small>
         </div>
         <div class="form-row">
           <div class="form-group col-md-7">
             <label class="font-weight-bold">Ruta (URL) <span class="text-danger">*</span></label>
             <input type="text" name="ruta" id="editRutaMenu" required class="form-control form-control-sm no-uppercase">
+            <small class="form-text text-muted">Dirección de uso interno (empieza con "/", sin espacios y única) e indica donde debe rutear en FastApi (Solo uso de Sistemas).</small>
           </div>
           <div class="form-group col-md-5">
             <label class="font-weight-bold">Orden</label>
             <input type="number" min="1" name="orden" id="editOrdenMenu" required class="form-control form-control-sm">
+            <small class="form-text text-muted">Posición en el menú (1 = primero). Si ya existe, reordena automáticamente los demás.</small>
           </div>
         </div>
-        <div class="form-row">
-          <div class="form-group col-md-6 mb-0">
-            <label class="font-weight-bold">Grupo / Sección</label>
-            <input type="text" name="grupo" id="editGrupoMenu" required class="form-control form-control-sm">
+        <div class="form-group">
+          <label class="font-weight-bold">Ícono FontAwesome</label>
+          <input type="text" name="icono" id="editIconoMenu" class="form-control form-control-sm no-uppercase">
+          <small class="form-text text-muted">Clase del ícono que acompaña al título (ej. <code>fa-solid fa-folder-open</code>, <code>fa-solid fa-users</code>).</small>
+        </div>
+        <div class="form-group mb-0">
+          <label class="font-weight-bold">Oficinas a las que corresponde</label>
+          <div class="border rounded p-2 bg-light" style="max-height: 150px; overflow-y: auto;">
+            {% for ofi in oficinas %}
+            <div class="custom-control custom-checkbox mb-1">
+              <input type="checkbox" class="custom-control-input chk-edit-oficina" name="oficinasSeleccionadas"
+                value="{{ ofi.idOficina }}" id="editOfi_{{ ofi.idOficina }}">
+              <label class="custom-control-label d-flex align-items-center" for="editOfi_{{ ofi.idOficina }}"
+                style="cursor: pointer; text-transform: none !important; font-weight: 600 !important;">
+                <span class="badge px-2 py-1 text-white" style="background-color: {{ ofi.color or '#00897b' }};">
+                  {{ ofi.nombre }}
+                </span>
+              </label>
+            </div>
+            {% endfor %}
           </div>
-          <div class="form-group col-md-6 mb-0">
-            <label class="font-weight-bold">Ícono FontAwesome</label>
-            <input type="text" name="icono" id="editIconoMenu" class="form-control form-control-sm no-uppercase">
-          </div>
+          <small class="form-text text-muted">Si destildás una oficina, también se quita el permiso a los usuarios de esa oficina sobre este menú.</small>
         </div>
       </div>
       <div class="modal-footer py-2 px-3 justify-content-between">
@@ -172,14 +322,19 @@
 </div>
 
 <script>
-  function abrirModalEditarMenu(id, titulo, ruta, icono, grupo, orden, activo) {
+  function abrirModalEditarMenu(id, titulo, ruta, icono, orden, oficinasCsv, activo) {
     document.getElementById('editIdMenu').value = id;
     document.getElementById('editTituloMenu').value = titulo;
     document.getElementById('editRutaMenu').value = ruta;
     document.getElementById('editIconoMenu').value = icono;
-    document.getElementById('editGrupoMenu').value = grupo;
     document.getElementById('editOrdenMenu').value = orden;
     document.getElementById('editActivoMenu').value = activo || '1';
+
+    const idsSet = new Set((oficinasCsv || '').split(',').map(x => x.trim()).filter(Boolean));
+    document.querySelectorAll('.chk-edit-oficina').forEach(chk => {
+      chk.checked = idsSet.has(chk.value);
+    });
+
     $('#edit_Menu').modal('show');
   }
 
@@ -189,4 +344,5 @@
     }
   }
 </script>
+{% endif %}
 {% endblock %}

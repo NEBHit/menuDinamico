@@ -12,6 +12,7 @@ class OficinaModel(SQLModel, table=True):
     idOficina: Optional[int] = Field(default=None, primary_key=True)
     nombre: str = Field(max_length=120, unique=True, index=True, nullable=False)
     descripcion: Optional[str] = Field(default=None, max_length=255)
+    color: str = Field(default="#00897b", max_length=20, nullable=False)
     activo: bool = Field(default=True, nullable=False)
 
     usuarios: List["UsuarioModel"] = Relationship(back_populates="oficina")

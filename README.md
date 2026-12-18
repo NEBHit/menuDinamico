@@ -3,11 +3,14 @@
 Plantilla reutilizable basada en **FastAPI + SQLModel + MySQL + Jinja2** que resuelve autenticación con captcha y carga dinámica del menú lateral según la **Oficina** y el **Rol** del usuario.
 
 ## Esquema de Base de Datos (`menuDinamico`)
-- `Oficina` (`idOficina`, `nombre`, `descripcion`, `activo`)
-- `Rol` (`idRol`, `nombre`, `descripcion`, `activo`)
-- `Usuario` (`idUsuario`, `usuario`, `clave`, `apellido`, `nombre`, `email`, `idOficina`, `idRol`, `activo`, auditoría)
-- `Menu` (`idMenu`, `titulo`, `ruta`, `icono`, `grupo`, `orden`, `activo`)
-- `OficinaMenu` — Relación ternaria con clave primaria compuesta `(idOficina, idRol, idMenu)`
+- `Oficina` (`idOficina`, `nombre`, `descripcion`, `color`, `activo`)
+- `Rol` (`idRol`, `nombre`, `descripcion`, `soloLectura`, `activo`)
+- `Usuario` (`idUsuario`, `usuario`, `clave`, `apellido`, `nombre`, `email`, `idOficina`, `activo`, auditoría)
+- `Menu` (`idMenu`, `titulo`, `ruta`, `icono`, `orden`, `activo`)
+- `OficinaMenu` — Relación N:N con clave primaria compuesta `(idOficina, idMenu)`
+- `UsuarioMenu` — Permisos por usuario y menú con rol: clave primaria compuesta `(idUsuario, idMenu)` + FK `idRol`
+
+> Ver diagrama Entidad-Relación y guía detallada de pantallas en [docs/DOCUMENTACION_MODELO_Y_PANTALLAS.md](docs/DOCUMENTACION_MODELO_Y_PANTALLAS.md) (imagen en [docs/modelo_entidad_relacion.png](docs/modelo_entidad_relacion.png)).
 
 ## Puesta en marcha
 

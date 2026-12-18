@@ -27,6 +27,7 @@ from models.rol_model import RolModel
 from models.menu_model import MenuModel
 from models.oficinaMenu_model import OficinaMenuModel
 from models.usuario_model import UsuarioModel
+from models.usuarioMenu_model import UsuarioMenuModel
 
 
 def hash_pass(p: str) -> str:
@@ -47,6 +48,7 @@ def inicializar():
             oficina_sistemas = OficinaModel(
                 nombre="SISTEMAS",
                 descripcion="OFICINA ADMINISTRADORA DEL SISTEMA Y PERMISOS",
+                color="#be1574",
                 activo=True,
             )
             session.add(oficina_sistemas)
@@ -54,14 +56,15 @@ def inicializar():
             session.refresh(oficina_sistemas)
             print("Oficina SISTEMAS creada.")
 
-        # 2. Rol inicial: ADMIN (por defecto nunca NULL)
+        # 2. Roles iniciales: ADMIN (ABM) y SOLO LECTURA
         rol_admin = session.exec(
             select(RolModel).where(RolModel.nombre == "ADMIN")
         ).first()
         if not rol_admin:
             rol_admin = RolModel(
                 nombre="ADMIN",
-                descripcion="ROL PRINCIPAL ADMINISTRADOR",
+                descripcion="ACCESO COMPLETO (ABM: ALTA, BAJA Y MODIFICACIÓN)",
+                soloLectura=False,
                 activo=True,
             )
             session.add(rol_admin)
@@ -69,7 +72,22 @@ def inicializar():
             session.refresh(rol_admin)
             print("Rol ADMIN creado.")
 
-        # 3. Usuario inicial único: ADMIN (en oficina SISTEMAS con rol ADMIN)
+        rol_lectura = session.exec(
+            select(RolModel).where(RolModel.nombre == "SOLO LECTURA")
+        ).first()
+        if not rol_lectura:
+            rol_lectura = RolModel(
+                nombre="SOLO LECTURA",
+                descripcion="ÚNICAMENTE VISUALIZACIÓN Y CONSULTA DE DATOS",
+                soloLectura=True,
+                activo=True,
+            )
+            session.add(rol_lectura)
+            session.commit()
+            session.refresh(rol_lectura)
+            print("Rol SOLO LECTURA creado.")
+
+        # 3. Usuario inicial único: ADMIN (en oficina SISTEMAS)
         admin_user = session.exec(
             select(UsuarioModel).where(UsuarioModel.usuario == "ADMIN")
         ).first()
@@ -81,31 +99,30 @@ def inicializar():
                 nombre="ADMINISTRADOR",
                 email="sistemas@9dejulio.gov.ar",
                 idOficina=oficina_sistemas.idOficina,
-                idRol=rol_admin.idRol,
                 activo=True,
             )
             session.add(admin_user)
             session.commit()
+            session.refresh(admin_user)
             print("Usuario ADMIN creado en oficina SISTEMAS (clave: Verde14582!).")
 
         # 4. Opciones de menú administrativas iniciales
         menus_base = [
-            ("OFICINAS", "/oficinas", "fa-solid fa-building-columns", "ADMINISTRACIÓN", 1),
-            ("ROLES", "/roles", "fa-solid fa-user-shield", "ADMINISTRACIÓN", 2),
-            ("USUARIOS", "/usuarios", "fa-solid fa-users", "ADMINISTRACIÓN", 3),
-            ("OPCIONES DE MENÚ", "/menus", "fa-solid fa-bars", "ADMINISTRACIÓN", 4),
-            ("PERMISOS POR OFICINA", "/permisos-menu", "fa-solid fa-sliders", "ADMINISTRACIÓN", 5),
+            ("OFICINAS", "/oficinas", "fa-solid fa-building-columns", 1),
+            ("ROLES", "/roles", "fa-solid fa-user-shield", 2),
+            ("USUARIOS", "/usuarios", "fa-solid fa-users", 3),
+            ("OPCIONES DE MENÚ", "/menus", "fa-solid fa-bars", 4),
+            ("PERMISOS POR USUARIO", "/permisos-menu", "fa-solid fa-sliders", 5),
         ]
 
         menus_creados = []
-        for titulo, ruta, icono, grupo, orden in menus_base:
+        for titulo, ruta, icono, orden in menus_base:
             m = session.exec(select(MenuModel).where(MenuModel.ruta == ruta)).first()
             if not m:
                 m = MenuModel(
                     titulo=titulo,
                     ruta=ruta,
                     icono=icono,
-                    grupo=grupo,
                     orden=orden,
                     activo=True,
                 )
@@ -114,22 +131,28 @@ def inicializar():
                 session.refresh(m)
             menus_creados.append(m)
 
-        # 5. Asignar menús administrativos a la terna (SISTEMAS, ADMIN, idMenu)
+        # 5. Asignar menús administrativos a la oficina SISTEMAS (OficinaMenu)
+        #    y habilitarlos para el usuario ADMIN con rol ADMIN (UsuarioMenu)
         for m in menus_creados:
-            existe = session.get(
-                OficinaMenuModel,
-                (oficina_sistemas.idOficina, rol_admin.idRol, m.idMenu),
-            )
-            if not existe:
+            existe_om = session.get(OficinaMenuModel, (oficina_sistemas.idOficina, m.idMenu))
+            if not existe_om:
                 session.add(
                     OficinaMenuModel(
                         idOficina=oficina_sistemas.idOficina,
-                        idRol=rol_admin.idRol,
                         idMenu=m.idMenu,
                     )
                 )
+            existe_um = session.get(UsuarioMenuModel, (admin_user.idUsuario, m.idMenu))
+            if not existe_um:
+                session.add(
+                    UsuarioMenuModel(
+                        idUsuario=admin_user.idUsuario,
+                        idMenu=m.idMenu,
+                        idRol=rol_admin.idRol,
+                    )
+                )
         session.commit()
-        print("Permisos iniciales asignados a (SISTEMAS, ADMIN).")
+        print("Permisos iniciales asignados a SISTEMAS y usuario ADMIN.")
         print("¡Inicialización completada con éxito!")
 
 

@@ -1,11 +1,11 @@
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy import Column, DateTime, func
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
     from models.oficina_model import OficinaModel
-    from models.rol_model import RolModel
+    from models.usuarioMenu_model import UsuarioMenuModel
 
 
 class UsuarioModel(SQLModel, table=True):
@@ -19,7 +19,6 @@ class UsuarioModel(SQLModel, table=True):
     email: Optional[str] = Field(default=None, max_length=150)
 
     idOficina: int = Field(foreign_key="Oficina.idOficina", index=True, nullable=False)
-    idRol: int = Field(default=1, foreign_key="Rol.idRol", index=True, nullable=False)
 
     fechaCreacion: Optional[datetime] = Field(
         default=None,
@@ -38,7 +37,10 @@ class UsuarioModel(SQLModel, table=True):
     activo: bool = Field(default=True, nullable=False)
 
     oficina: Optional["OficinaModel"] = Relationship(back_populates="usuarios")
-    rol: Optional["RolModel"] = Relationship(back_populates="usuarios")
+    permisos_menu: List["UsuarioMenuModel"] = Relationship(
+        back_populates="usuario",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"},
+    )
 
     class Config:
         from_attributes = True

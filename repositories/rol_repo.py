@@ -2,7 +2,7 @@ from typing import List, Optional
 from sqlalchemy import func
 from sqlmodel import Session, select
 from models.rol_model import RolModel
-from models.usuario_model import UsuarioModel
+from models.usuarioMenu_model import UsuarioMenuModel
 
 
 def get_all(session: Session, solo_activos: bool = False) -> List[RolModel]:
@@ -22,8 +22,8 @@ def get_by_nombre(session: Session, nombre: str) -> Optional[RolModel]:
     return session.exec(stmt).first()
 
 
-def count_usuarios_asociados(session: Session, id_rol: int) -> int:
-    stmt = select(func.count(UsuarioModel.idUsuario)).where(UsuarioModel.idRol == id_rol)
+def count_permisos_asociados(session: Session, id_rol: int) -> int:
+    stmt = select(func.count(UsuarioMenuModel.idUsuario)).where(UsuarioMenuModel.idRol == id_rol)
     return session.exec(stmt).one()
 
 

@@ -24,17 +24,14 @@
       <span>Inicio</span>
     </a>
 
-    {% set grupos = request.state.menu_grupos if request.state.menu_grupos is defined else {} %}
-    {% if grupos and grupos|length > 0 %}
-    {% for nombre_grupo, items in grupos.items() %}
-    <div class="sidebar-title mt-2">{{ nombre_grupo }}</div>
+    {% set items = request.state.menu_items if request.state.menu_items is defined else [] %}
+    {% if items and items|length > 0 %}
     {% for item in items %}
     <a href="{{ item.ruta }}"
       class="sidebar-link {% if request.url.path == item.ruta or request.url.path.startswith(item.ruta ~ '/') %}active{% endif %}">
       <i class="{{ item.icono }}"></i>
       <span>{{ item.titulo }}</span>
     </a>
-    {% endfor %}
     {% endfor %}
     {% else %}
     <div class="px-3 py-3 text-white-50 small">

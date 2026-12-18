@@ -12,7 +12,6 @@ from sqlmodel import Session
 from config.conexion import get_session
 from config.settings import settings
 from services.oficina_service import OficinaService
-from services.rol_service import RolService
 from services.usuario_service import UsuarioService
 
 router = APIRouter()
@@ -160,9 +159,9 @@ async def login(
             ),
         )
 
-    # 4. Login exitoso: guardar Usuario, Oficina y Rol en sesión
+    # 4. Login exitoso: guardar Usuario y Oficina en sesión (los roles se cargan por pantalla)
     oficina_nombre = auth_result.oficina.nombre if auth_result.oficina else "SIN OFICINA"
-    rol_nombre = auth_result.rol.nombre if auth_result.rol else "ADMIN"
+    oficina_color = auth_result.oficina.color if auth_result.oficina and auth_result.oficina.color else "#be1574"
 
     nombre_completo = " ".join(p for p in (auth_result.nombre, auth_result.apellido) if p)
 
@@ -174,8 +173,7 @@ async def login(
     request.session["nombre_apellido"] = nombre_completo or auth_result.usuario
     request.session["id_oficina"] = auth_result.idOficina
     request.session["oficina_nombre"] = oficina_nombre
-    request.session["id_rol"] = auth_result.idRol
-    request.session["rol_nombre"] = rol_nombre
+    request.session["oficina_color"] = oficina_color
 
     service.actualizar_fechaUltimoLogin(auth_result)
 
@@ -365,11 +363,10 @@ async def listar_usuarios_view(
 ):
     usr_service = UsuarioService(session)
     ofi_service = OficinaService(session)
-    rol_service = RolService(session)
 
     usuarios = usr_service.listar_usuarios()
     oficinas = ofi_service.listar_oficinas(solo_activas=True)
-    roles = rol_service.listar_roles(solo_activos=True)
+    permisos_count = usr_service.contar_permisos_por_usuario()
 
     return templates.TemplateResponse(
         "tabla_usuario.html",
@@ -377,7 +374,7 @@ async def listar_usuarios_view(
             "request": request,
             "usuarios": usuarios,
             "oficinas": oficinas,
-            "roles": roles,
+            "permisos_count": permisos_count,
             "error_msg": error,
         },
     )
@@ -388,7 +385,6 @@ async def agregar_usuario_post(
     usuario: str = Form(...),
     clave: str = Form(...),
     idOficina: int = Form(...),
-    idRol: int = Form(1),
     apellido: Optional[str] = Form(None),
     nombre: Optional[str] = Form(None),
     email: Optional[str] = Form(None),
@@ -399,7 +395,6 @@ async def agregar_usuario_post(
         usuario=usuario,
         clave=clave,
         id_oficina=idOficina,
-        id_rol=idRol,
         apellido=apellido,
         nombre=nombre,
         email=email,
@@ -414,7 +409,6 @@ async def editar_usuario_post(
     idUsuario: int = Form(...),
     usuario: str = Form(...),
     idOficina: int = Form(...),
-    idRol: int = Form(1),
     apellido: Optional[str] = Form(None),
     nombre: Optional[str] = Form(None),
     email: Optional[str] = Form(None),
@@ -428,7 +422,6 @@ async def editar_usuario_post(
         id_usuario=idUsuario,
         usuario=usuario,
         id_oficina=idOficina,
-        id_rol=idRol,
         apellido=apellido,
         nombre=nombre,
         email=email,

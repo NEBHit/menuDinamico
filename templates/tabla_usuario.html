@@ -7,6 +7,8 @@
 {% endblock %}
 
 {% block content %}
+{% set solo_lectura = request.state.solo_lectura if request.state.solo_lectura is defined else False %}
+
 {% if error_msg %}
 <div class="alert alert-danger alert-dismissible fade show small shadow-sm" role="alert">
   <i class="fa-solid fa-triangle-exclamation mr-1"></i> {{ error_msg }}
@@ -23,12 +25,24 @@
           <h5 class="font-heading font-weight-bold text-dark mb-0">
             USUARIOS DEL SISTEMA
           </h5>
-          <small class="text-muted">Administración de usuarios asignados a cada oficina municipal y su rol de acceso.</small>
+          <small class="text-muted">Administración de usuarios asignados a cada oficina municipal. Los permisos por pantalla se configuran por usuario.</small>
         </div>
       </div>
+      {% if not solo_lectura %}
       <button type="button" class="btn btn-sm btn-success font-weight-bold" data-toggle="modal" data-target="#add_Usuario">
         <i class="fa-solid fa-plus mr-1"></i> Nuevo Usuario
       </button>
+      {% endif %}
+    </div>
+    <div class="mt-3 pt-2 border-top small text-muted bg-light rounded px-3 py-2">
+      <div class="mb-1">
+        <i class="fa-solid fa-circle-info text-success mr-1"></i>
+        <strong>Qué podés hacer acá:</strong> crear, editar, cambiar la contraseña o eliminar usuarios y asignar cada uno a <strong>su única oficina</strong>.
+      </div>
+      <div>
+        <i class="fa-solid fa-diagram-project text-secondary mr-1"></i>
+        <strong>Cómo se relaciona:</strong> el usuario solo podrá acceder a los menús que pertenezcan a su oficina. Usá el botón <i class="fa-solid fa-key mx-1"></i> de cada fila para definir qué opciones puede ver y con qué rol (<strong>ABM</strong> o <strong>Solo Lectura</strong>).
+      </div>
     </div>
   </div>
 </div>
@@ -39,22 +53,30 @@
       <table class="table table-hover align-middle mb-0">
         <thead class="thead-light small text-uppercase font-weight-bold">
           <tr>
-            <th class="text-center px-3 py-2" style="width: 110px;">Acciones</th>
+            {% if not solo_lectura %}
+            <th class="text-center px-3 py-2" style="width: 145px;">Acciones</th>
+            {% endif %}
             <th class="py-2">Usuario</th>
             <th class="py-2">Apellido</th>
             <th class="py-2">Nombre</th>
             <th class="py-2">Oficina Asignada</th>
-            <th class="py-2">Rol</th>
+            <th class="py-2">Permisos de Menú</th>
             <th class="py-2">Correo Electrónico</th>
           </tr>
         </thead>
         <tbody class="small">
           {% if usuarios and usuarios|length > 0 %}
           {% for usr in usuarios %}
+          {% set cant_menus = permisos_count.get(usr.idUsuario, 0) %}
           <tr>
+            {% if not solo_lectura %}
             <td class="text-center px-3 py-2">
-              <button type="button" class="btn btn-sm btn-outline-success py-1 px-2"
-                onclick="abrirModalEditarUsuario('{{ usr.idUsuario }}', '{{ usr.usuario | e }}', '{{ (usr.apellido or '') | e }}', '{{ (usr.nombre or '') | e }}', '{{ (usr.email or '') | e }}', '{{ usr.idOficina }}', '{{ usr.idRol }}', '{{ 1 if usr.activo else 0 }}')"
+              <a href="/permisos-menu?idUsuario={{ usr.idUsuario }}" class="btn btn-sm btn-outline-secondary py-1 px-2"
+                title="Configurar permisos de menú de este usuario">
+                <i class="fa-solid fa-key"></i>
+              </a>
+              <button type="button" class="btn btn-sm btn-outline-success py-1 px-2 ml-1"
+                onclick="abrirModalEditarUsuario('{{ usr.idUsuario }}', '{{ usr.usuario | e }}', '{{ (usr.apellido or '') | e }}', '{{ (usr.nombre or '') | e }}', '{{ (usr.email or '') | e }}', '{{ usr.idOficina }}', '{{ 1 if usr.activo else 0 }}')"
                 title="Editar usuario">
                 <i class="fa-solid fa-pen-to-square"></i>
               </button>
@@ -64,19 +86,33 @@
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </td>
+            {% endif %}
             <td class="py-2 font-weight-bold text-dark">{{ usr.usuario }}</td>
             <td class="py-2">{{ usr.apellido or '--' }}</td>
             <td class="py-2">{{ usr.nombre or '--' }}</td>
             <td class="py-2">
-              <span class="badge badge-success px-2 py-1">{{ usr.oficina.nombre if usr.oficina else '--' }}</span>
+              {% if usr.oficina %}
+              <span class="badge px-2 py-1 text-white" style="background-color: {{ usr.oficina.color or '#00897b' }};">
+                {{ usr.oficina.nombre }}
+              </span>
+              {% else %}
+              <span class="text-muted">--</span>
+              {% endif %}
             </td>
-            <td class="py-2 font-weight-bold text-muted">{{ usr.rol.nombre if usr.rol else 'ADMIN' }}</td>
+            <td class="py-2">
+              <a href="/permisos-menu?idUsuario={{ usr.idUsuario }}" class="text-decoration-none">
+                <span class="badge {{ 'badge-light border text-dark' if cant_menus > 0 else 'badge-warning' }} px-2 py-1">
+                  <i class="fa-solid fa-sliders mr-1"></i>
+                  {{ cant_menus }} {{ 'opción' if cant_menus == 1 else 'opciones' }}
+                </span>
+              </a>
+            </td>
             <td class="py-2 text-muted">{{ usr.email or '--' }}</td>
           </tr>
           {% endfor %}
           {% else %}
           <tr>
-            <td colspan="7" class="text-center text-muted py-4">No hay usuarios registrados.</td>
+            <td colspan="{{ 6 if solo_lectura else 7 }}" class="text-center text-muted py-4">No hay usuarios registrados.</td>
           </tr>
           {% endif %}
         </tbody>
@@ -85,6 +121,7 @@
   </div>
 </div>
 
+{% if not solo_lectura %}
 <!-- MODAL AGREGAR USUARIO -->
 <div class="modal fade" id="add_Usuario" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" role="document">
@@ -120,24 +157,15 @@
           <label class="font-weight-bold">Correo Electrónico</label>
           <input type="email" name="email" placeholder="usuario@9dejulio.gov.ar" class="form-control form-control-sm no-uppercase">
         </div>
-        <div class="form-row">
-          <div class="form-group col-md-6 mb-0">
-            <label class="font-weight-bold">Oficina <span class="text-danger">*</span></label>
-            <select name="idOficina" required class="form-control form-control-sm">
-              <option value="">-- Seleccionar Oficina --</option>
-              {% for ofi in oficinas %}
-              <option value="{{ ofi.idOficina }}">{{ ofi.nombre }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="form-group col-md-6 mb-0">
-            <label class="font-weight-bold">Rol <span class="text-danger">*</span></label>
-            <select name="idRol" required class="form-control form-control-sm">
-              {% for rol in roles %}
-              <option value="{{ rol.idRol }}" {% if rol.nombre == 'ADMIN' %}selected{% endif %}>{{ rol.nombre }}</option>
-              {% endfor %}
-            </select>
-          </div>
+        <div class="form-group mb-0">
+          <label class="font-weight-bold">Oficina <span class="text-danger">*</span></label>
+          <select name="idOficina" required class="form-control form-control-sm">
+            <option value="">-- Seleccionar Oficina --</option>
+            {% for ofi in oficinas %}
+            <option value="{{ ofi.idOficina }}">{{ ofi.nombre }}</option>
+            {% endfor %}
+          </select>
+          <small class="form-text text-muted">Luego configurá qué menús de esta oficina puede ver (y con qué rol) usando el botón 🔑.</small>
         </div>
       </div>
       <div class="modal-footer py-2 px-3 justify-content-between">
@@ -185,23 +213,14 @@
           <label class="font-weight-bold">Correo Electrónico</label>
           <input type="email" name="email" id="editUsuarioEmail" class="form-control form-control-sm no-uppercase">
         </div>
-        <div class="form-row">
-          <div class="form-group col-md-6 mb-0">
-            <label class="font-weight-bold">Oficina <span class="text-danger">*</span></label>
-            <select name="idOficina" id="editUsuarioOficina" required class="form-control form-control-sm">
-              {% for ofi in oficinas %}
-              <option value="{{ ofi.idOficina }}">{{ ofi.nombre }}</option>
-              {% endfor %}
-            </select>
-          </div>
-          <div class="form-group col-md-6 mb-0">
-            <label class="font-weight-bold">Rol <span class="text-danger">*</span></label>
-            <select name="idRol" id="editUsuarioRol" required class="form-control form-control-sm">
-              {% for rol in roles %}
-              <option value="{{ rol.idRol }}">{{ rol.nombre }}</option>
-              {% endfor %}
-            </select>
-          </div>
+        <div class="form-group mb-0">
+          <label class="font-weight-bold">Oficina <span class="text-danger">*</span></label>
+          <select name="idOficina" id="editUsuarioOficina" required class="form-control form-control-sm">
+            {% for ofi in oficinas %}
+            <option value="{{ ofi.idOficina }}">{{ ofi.nombre }}</option>
+            {% endfor %}
+          </select>
+          <small class="form-text text-muted">Si cambiás de oficina, se quitarán permisos de menús que no pertenezcan a la nueva oficina.</small>
         </div>
       </div>
       <div class="modal-footer py-2 px-3 justify-content-between">
@@ -213,7 +232,7 @@
 </div>
 
 <script>
-  function abrirModalEditarUsuario(id, usuario, apellido, nombre, email, idOficina, idRol, activo) {
+  function abrirModalEditarUsuario(id, usuario, apellido, nombre, email, idOficina, activo) {
     document.getElementById('editIdUsuario').value = id;
     document.getElementById('editUsuarioNombre').value = usuario;
     document.getElementById('editUsuarioClave').value = '';
@@ -221,7 +240,6 @@
     document.getElementById('editUsuarioNombrePersona').value = nombre;
     document.getElementById('editUsuarioEmail').value = email;
     document.getElementById('editUsuarioOficina').value = idOficina;
-    document.getElementById('editUsuarioRol').value = idRol;
     document.getElementById('editActivoUsuario').value = activo || '1';
     $('#edit_Usuario').modal('show');
   }
@@ -232,4 +250,5 @@
     }
   }
 </script>
+{% endif %}
 {% endblock %}

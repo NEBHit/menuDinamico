@@ -1,15 +1,17 @@
 {% extends "layouts/layout.html" %}
 
-{% block title %}Permisos de Menú por Oficina{% endblock %}
+{% block title %}Permisos de Menú por Usuario{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="/static/css/reportes.css?v=1.0">
 {% endblock %}
 
 {% block content %}
+{% set solo_lectura = request.state.solo_lectura if request.state.solo_lectura is defined else False %}
+
 {% if guardado_ok %}
 <div class="alert alert-success alert-dismissible fade show small shadow-sm" role="alert">
-  <i class="fa-solid fa-circle-check mr-1"></i> Permisos de menú guardados correctamente para la oficina y rol seleccionados.
+  <i class="fa-solid fa-circle-check mr-1"></i> Permisos de menú guardados correctamente para el usuario seleccionado.
   <button type="button" class="close" data-dismiss="alert">&times;</button>
 </div>
 {% endif %}
@@ -21,10 +23,21 @@
         <i class="fa-solid fa-sliders text-secondary fs-5 mr-2"></i>
         <div>
           <h5 class="font-heading font-weight-bold text-dark mb-0">
-            ASIGNACIÓN DE MENÚ POR OFICINA Y ROL
+            PERMISOS DE MENÚ POR USUARIO
           </h5>
-          <small class="text-muted">Seleccioná una oficina y un rol para tildar las opciones de menú que visualizarán sus usuarios.</small>
+          <small class="text-muted">Asignación individual de pantallas y rol (ABM o Solo Lectura) para cada usuario.</small>
         </div>
+      </div>
+    </div>
+
+    <div class="mb-3 small text-muted bg-light rounded px-3 py-2 border">
+      <div class="mb-1">
+        <i class="fa-solid fa-circle-info text-success mr-1"></i>
+        <strong>Qué podés hacer acá:</strong> elegí una <strong>Oficina</strong> y un <strong>Usuario</strong> de esa oficina, y por cada menú definí si queda en <strong>No ver (Sin acceso)</strong>, <strong>ABM Completo</strong> o <strong>Solo Lectura</strong>.
+      </div>
+      <div>
+        <i class="fa-solid fa-diagram-project text-secondary mr-1"></i>
+        <strong>Cómo se relaciona:</strong> acá solo aparecen los menús previamente asignados a esa oficina desde <strong>Opciones de Menú</strong>. Lo que guardes impacta en tiempo real en el menú lateral y en los botones habilitados del usuario.
       </div>
     </div>
 
@@ -39,39 +52,66 @@
           {% endfor %}
         </select>
       </div>
-      <div class="col-md-4 mb-2 mb-md-0">
-        <label class="small font-weight-bold text-muted mb-1">Rol</label>
-        <select name="idRol" class="form-control form-control-sm" onchange="this.form.submit()">
-          {% for rol in roles %}
-          <option value="{{ rol.idRol }}" {% if rol.idRol == rol_sel %}selected{% endif %}>
-            {{ rol.nombre }}
+      <div class="col-md-5 mb-2 mb-md-0">
+        <label class="small font-weight-bold text-muted mb-1">Usuario de la Oficina</label>
+        <select name="idUsuario" class="form-control form-control-sm" onchange="this.form.submit()"
+          {% if not usuarios_oficina %}disabled{% endif %}>
+          {% if usuarios_oficina and usuarios_oficina|length > 0 %}
+          {% for usr in usuarios_oficina %}
+          <option value="{{ usr.idUsuario }}" {% if usr.idUsuario == usuario_sel %}selected{% endif %}>
+            {{ usr.usuario }}{% if usr.apellido or usr.nombre %} — {{ [usr.apellido, usr.nombre] | select | join(', ') }}{% endif %}
           </option>
           {% endfor %}
+          {% else %}
+          <option value="">(Sin usuarios en esta oficina)</option>
+          {% endif %}
         </select>
       </div>
-      <div class="col-md-3 text-md-right">
-        <button type="submit" class="btn btn-sm btn-success font-weight-bold">
-          <i class="fa-solid fa-magnifying-glass mr-1"></i> Consultar Permisos
+      <div class="col-md-2 text-md-right">
+        <button type="submit" class="btn btn-sm btn-success font-weight-bold w-100">
+          <i class="fa-solid fa-magnifying-glass mr-1"></i> Consultar
         </button>
       </div>
     </form>
   </div>
 </div>
 
-{% if oficina_sel and rol_sel %}
+{% if oficina_sel and usuario_sel %}
 <form method="POST" action="/permisos-menu/guardar">
   <input type="hidden" name="idOficina" value="{{ oficina_sel }}">
-  <input type="hidden" name="idRol" value="{{ rol_sel }}">
+  <input type="hidden" name="idUsuario" value="{{ usuario_sel }}">
 
-  <div class="card border-0 shadow-sm">
-    <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center">
+  <div class="card border-0 shadow-sm"
+    style="border-left: 5px solid {{ oficina_sel_obj.color if oficina_sel_obj and oficina_sel_obj.color else '#00897b' }} !important;">
+    <div class="card-header bg-white border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center" style="gap: 8px;">
       <span class="small font-weight-bold text-dark text-uppercase">
-        <i class="fa-solid fa-list-check text-success mr-1"></i> Opciones de Menú Disponibles
+        <i class="fa-solid fa-list-check text-success mr-1"></i>
+        Opciones de Menú de
+        {% if oficina_sel_obj %}
+        <span class="badge px-2 py-1 text-white ml-1" style="background-color: {{ oficina_sel_obj.color or '#00897b' }};">
+          {{ oficina_sel_obj.nombre }}
+        </span>
+        {% endif %}
       </span>
-      <div>
-        <button type="button" class="btn btn-sm btn-cancelar-suave mr-1" onclick="marcarTodos(true)">Marcar Todos</button>
-        <button type="button" class="btn btn-sm btn-cancelar-suave" onclick="marcarTodos(false)">Desmarcar Todos</button>
+      {% if not solo_lectura and menus and menus|length > 0 %}
+      <div class="d-flex flex-wrap" style="gap: 6px;">
+        {% set rol_abm = (roles | rejectattr('soloLectura') | list | first) %}
+        {% set rol_lectura = (roles | selectattr('soloLectura') | list | first) %}
+        {% if rol_abm %}
+        <button type="button" class="btn btn-sm btn-outline-success" onclick="aplicarRolATodos('{{ rol_abm.idRol }}')">
+          Todo {{ rol_abm.nombre }}
+        </button>
+        {% endif %}
+        {% if rol_lectura %}
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="aplicarRolATodos('{{ rol_lectura.idRol }}')">
+          Todo {{ rol_lectura.nombre }}
+        </button>
+        {% endif %}
+        <button type="button" class="btn btn-sm btn-cancelar-suave" onclick="aplicarRolATodos('')">
+          Ninguno (No ver)
+        </button>
       </div>
+      {% endif %}
     </div>
 
     <div class="card-body p-0">
@@ -79,46 +119,72 @@
         <table class="table table-hover align-middle mb-0">
           <thead class="thead-light small text-uppercase font-weight-bold">
             <tr>
-              <th class="text-center px-3 py-2" style="width: 90px;">Habilitar</th>
-              <th class="py-2" style="width: 85px;">Orden</th>
-              <th class="py-2">Grupo / Sección</th>
+              <th class="py-2 pl-3" style="width: 80px;">Orden</th>
               <th class="py-2">Opción de Menú</th>
               <th class="py-2">Ruta (URL)</th>
+              <th class="py-2 pr-3" style="width: 280px;">Acceso / Rol del Usuario</th>
             </tr>
           </thead>
           <tbody class="small">
+            {% if menus and menus|length > 0 %}
             {% for m in menus %}
+            {% set rol_actual_id = roles_asignados.get(m.idMenu) %}
             <tr>
-              <td class="text-center px-3 py-2">
-                <input type="checkbox" name="menusSeleccionados" value="{{ m.idMenu }}"
-                  class="chk-permiso-menu" style="width: 18px; height: 18px; cursor: pointer;"
-                  {% if m.idMenu in ids_asignados %}checked{% endif %}>
-              </td>
-              <td class="py-2 font-weight-bold text-muted">#{{ m.orden }}</td>
-              <td class="py-2 text-muted font-weight-bold">{{ m.grupo }}</td>
+              <td class="py-2 pl-3 font-weight-bold text-muted">#{{ m.orden }}</td>
               <td class="py-2 font-weight-bold text-dark">
                 <i class="{{ m.icono }} text-success mr-2"></i>{{ m.titulo }}
               </td>
               <td class="py-2"><code>{{ m.ruta }}</code></td>
+              <td class="py-2 pr-3">
+                <select name="rol_menu_{{ m.idMenu }}" class="form-control form-control-sm sel-permiso-rol"
+                  {% if solo_lectura %}disabled{% endif %}>
+                  <option value="" {% if not rol_actual_id %}selected{% endif %}>
+                    No ver (Sin acceso)
+                  </option>
+                  {% for rol in roles %}
+                  <option value="{{ rol.idRol }}" {% if rol_actual_id == rol.idRol %}selected{% endif %}>
+                    {{ rol.nombre }} — {{ 'Solo Lectura' if rol.soloLectura else 'ABM Completo' }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </td>
             </tr>
             {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-center text-muted py-4">
+                Esta oficina no tiene opciones de menú asignadas todavía. Asignalas primero desde
+                <a href="/menus" class="font-weight-bold">Opciones de Menú</a>.
+              </td>
+            </tr>
+            {% endif %}
           </tbody>
         </table>
       </div>
     </div>
 
+    {% if not solo_lectura and menus and menus|length > 0 %}
     <div class="card-footer bg-white border-top py-3 px-3 text-right">
       <button type="submit" class="btn btn-sm btn-success font-weight-bold px-4">
-        <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Menú de la Oficina
+        <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Permisos del Usuario
       </button>
     </div>
+    {% endif %}
   </div>
 </form>
 
 <script>
-  function marcarTodos(estado) {
-    document.querySelectorAll('.chk-permiso-menu').forEach(chk => chk.checked = estado);
+  function aplicarRolATodos(valor) {
+    document.querySelectorAll('.sel-permiso-rol').forEach(sel => {
+      sel.value = valor;
+    });
   }
 </script>
+{% elif oficina_sel and not usuario_sel %}
+<div class="alert alert-info border-0 shadow-sm small">
+  <i class="fa-solid fa-circle-info mr-1"></i>
+  La oficina seleccionada todavía no tiene usuarios registrados. Creá un usuario primero desde
+  <a href="/usuarios" class="font-weight-bold">Usuarios</a>.
+</div>
 {% endif %}
 {% endblock %}

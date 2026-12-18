@@ -34,10 +34,16 @@ async def listar_roles_view(
 async def agregar_rol_post(
     nombre: str = Form(...),
     descripcion: Optional[str] = Form(None),
+    soloLectura: Optional[str] = Form("0"),
     session: Session = Depends(get_session),
 ):
     service = RolService(session)
-    creado = service.crear_rol(nombre=nombre, descripcion=descripcion)
+    es_solo_lectura = soloLectura in ("1", "on", "true", "True")
+    creado = service.crear_rol(
+        nombre=nombre,
+        descripcion=descripcion,
+        solo_lectura=es_solo_lectura,
+    )
     if not creado:
         return RedirectResponse("/roles?error=Ya+existe+un+rol+con+ese+nombre", status_code=303)
     return RedirectResponse("/roles", status_code=303)
@@ -48,15 +54,18 @@ async def editar_rol_post(
     idRol: int = Form(...),
     nombre: str = Form(...),
     descripcion: Optional[str] = Form(None),
+    soloLectura: Optional[str] = Form("0"),
     activo: Optional[str] = Form("1"),
     session: Session = Depends(get_session),
 ):
     service = RolService(session)
     es_activo = activo in ("1", "on", "true", "True")
+    es_solo_lectura = soloLectura in ("1", "on", "true", "True")
     service.actualizar_rol(
         id_rol=idRol,
         nombre=nombre,
         descripcion=descripcion,
+        solo_lectura=es_solo_lectura,
         activo=es_activo,
     )
     return RedirectResponse("/roles", status_code=303)
@@ -79,6 +88,6 @@ async def eliminar_rol_delete(
     if res == "relacionado":
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
-            content={"error": "No se puede eliminar el rol porque tiene usuarios asignados."},
+            content={"error": "No se puede eliminar el rol porque tiene permisos de usuarios asignados."},
         )
     return JSONResponse(status_code=status.HTTP_200_OK, content={"message": "Rol eliminado exitosamente."})

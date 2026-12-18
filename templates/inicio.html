@@ -12,13 +12,9 @@
   </div>
 </div>
 
-{% set grupos = request.state.menu_grupos if request.state.menu_grupos is defined else {} %}
-{% if grupos and grupos|length > 0 %}
-{% for nombre_grupo, items in grupos.items() %}
+{% set items = request.state.menu_items if request.state.menu_items is defined else [] %}
+{% if items and items|length > 0 %}
 <div class="mb-4">
-  <h6 class="font-heading font-weight-bold text-uppercase text-muted small mb-3">
-    {{ nombre_grupo }}
-  </h6>
   <div class="row">
     {% for item in items %}
     <div class="col-md-4 col-lg-3 mb-3">
@@ -32,6 +28,9 @@
             <div class="overflow-hidden">
               <div class="font-weight-bold text-dark small text-truncate">{{ item.titulo }}</div>
               <small class="text-muted text-truncate d-block">{{ item.ruta }}</small>
+              <span class="badge {{ 'badge-secondary' if item.soloLectura else 'badge-light border text-success' }} mt-1" style="font-size: 0.65rem;">
+                {{ item.rolNombre }}
+              </span>
             </div>
           </div>
         </div>
@@ -40,7 +39,6 @@
     {% endfor %}
   </div>
 </div>
-{% endfor %}
 {% else %}
 <div class="alert alert-warning border-0 shadow-sm small">
   <i class="fa-solid fa-triangle-exclamation mr-2"></i>

@@ -8,6 +8,14 @@ def get_all(session: Session) -> List[UsuarioModel]:
     return session.exec(stmt).all()
 
 
+def get_by_oficina(session: Session, id_oficina: int, solo_activos: bool = False) -> List[UsuarioModel]:
+    stmt = select(UsuarioModel).where(UsuarioModel.idOficina == id_oficina)
+    if solo_activos:
+        stmt = stmt.where(UsuarioModel.activo == True)
+    stmt = stmt.order_by(UsuarioModel.usuario.asc())
+    return list(session.exec(stmt).all())
+
+
 def get_by_idUsuario(session: Session, id_usuario: int) -> Optional[UsuarioModel]:
     return session.get(UsuarioModel, id_usuario)
 
