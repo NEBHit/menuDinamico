@@ -83,3 +83,21 @@ document.addEventListener('input', function (e) {
         }
     }
 });
+
+// Tooltips automáticos al pasar el mouse sobre botones de acción en tablas
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.jQuery && typeof window.jQuery.fn.tooltip === 'function') {
+        const $botones = window.jQuery('table td .btn[title], table td button[title], table td a[title]');
+        $botones.tooltip({
+            trigger: 'hover',
+            placement: 'top',
+            container: 'body',
+            boundary: 'window',
+            animation: true,
+            delay: { show: 250, hide: 150 }
+        });
+        $botones.on('click', function () {
+            window.jQuery(this).tooltip('hide');
+        });
+    }
+});

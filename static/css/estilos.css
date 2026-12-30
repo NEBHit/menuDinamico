@@ -397,6 +397,13 @@ form label {
 	font-size: 0.98rem;
 }
 
+/* Encabezados de todas las tablas de listado siempre en negrita nítida */
+table thead th,
+.table thead th {
+	font-weight: 700 !important;
+	color: #1e293b !important;
+}
+
 /* ======================================================================
    5. UNIFICACIÓN DE BOTONES E ICONOS EN TONOS VERDES
    ====================================================================== */
@@ -454,4 +461,64 @@ form label {
 .nav-pills .show > .nav-link {
 	background-color: #28a745 !important;
 	color: #ffffff !important;
+}
+
+/* ======================================================================
+   6. PANTALLAS MODALES MÁS AMPLIAS Y LEGIBLES + TOOLTIPS SIN PARPADEO
+   ====================================================================== */
+.modal-dialog {
+	max-width: 94vw;
+}
+
+@media (min-width: 768px) {
+	.modal-dialog {
+		max-width: 720px;
+	}
+}
+
+@media (min-width: 992px) {
+	.modal-dialog.modal-lg {
+		max-width: 980px;
+	}
+}
+
+@media (min-width: 1200px) {
+	.modal-dialog.modal-xl {
+		max-width: 1180px;
+	}
+}
+
+.modal-header {
+	padding: 0.9rem 1.25rem !important;
+}
+
+.modal-header .modal-title {
+	font-size: 1.05rem;
+}
+
+.modal-body {
+	padding: 1.5rem !important;
+	font-size: 0.92rem;
+}
+
+.modal-body.small {
+	font-size: 0.92rem !important;
+}
+
+.modal-body .form-control-sm {
+	height: calc(1.7em + 0.65rem + 2px);
+	padding: 0.35rem 0.65rem;
+	font-size: 0.9rem;
+}
+
+.modal-body textarea.form-control-sm {
+	height: auto;
+}
+
+.modal-footer {
+	padding: 0.85rem 1.25rem !important;
+}
+
+.tooltip {
+	pointer-events: none !important;
 }

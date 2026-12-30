@@ -68,7 +68,7 @@
             <td class="text-center px-3 py-2">
               <button type="button" class="btn btn-sm btn-outline-success py-1 px-2"
                 onclick="abrirModalEditarOficina('{{ ofi.idOficina }}', '{{ ofi.nombre | e }}', '{{ (ofi.descripcion or '') | e }}', '{{ (ofi.color or '#00897b') | e }}', '{{ 1 if ofi.activo else 0 }}')"
-                title="Editar oficina">
+                title="Modificar oficina">
                 <i class="fa-solid fa-pen-to-square"></i>
               </button>
               <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2 ml-1"
@@ -99,97 +99,9 @@
 </div>
 
 {% if not solo_lectura %}
-<!-- MODAL AGREGAR OFICINA -->
-<div class="modal fade" id="add_Oficina" tabindex="-1" role="dialog" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered" role="document">
-    <form method="POST" action="/oficinas/agregar" class="modal-content border-0 shadow">
-      <div class="modal-header bg-dark text-white py-2 px-3">
-        <h6 class="modal-title font-weight-bold mb-0">
-          <i class="fa-solid fa-building-columns text-success mr-1"></i> Nueva Oficina
-        </h6>
-        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
-      </div>
-      <div class="modal-body p-4 small">
-        <div class="form-group">
-          <label class="font-weight-bold">Nombre de la Oficina <span class="text-danger">*</span></label>
-          <input type="text" name="nombre" required placeholder="Ej. MESA DE ENTRADAS, OBRAS PÚBLICAS..."
-            class="form-control form-control-sm">
-        </div>
-        <div class="form-group">
-          <label class="font-weight-bold">Descripción</label>
-          <input type="text" name="descripcion" placeholder="Función o detalle de la oficina"
-            class="form-control form-control-sm">
-        </div>
-        <div class="form-group mb-0">
-          <label class="font-weight-bold">Color identificador</label>
-          <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-            <input type="color" name="color" id="addColorOficina" value="{{ proximo_color }}"
-              class="form-control form-control-sm p-1" style="width: 48px; height: 32px; cursor: pointer;">
-            <div class="d-flex align-items-center flex-wrap" style="gap: 6px;">
-              {% for c in paleta_colores %}
-              <button type="button" class="btn p-0 border rounded-circle"
-                onclick="document.getElementById('addColorOficina').value='{{ c }}'" title="Elegir color {{ c }}"
-                style="width: 22px; height: 22px; background-color: {{ c }};"></button>
-              {% endfor %}
-            </div>
-          </div>
-          <small class="form-text text-muted">Color de la etiqueta de esta oficina en el listado de usuarios y
-            encabezado.</small>
-        </div>
-      </div>
-      <div class="modal-footer py-2 px-3 justify-content-between">
-        <button type="button" class="btn btn-sm btn-cancelar-suave px-3" data-dismiss="modal">Cancelar</button>
-        <button type="submit" class="btn btn-sm btn-success font-weight-bold px-3">Guardar</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- MODAL EDITAR OFICINA -->
-<div class="modal fade" id="edit_Oficina" tabindex="-1" role="dialog" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered" role="document">
-    <form method="POST" action="/oficinas/editar" class="modal-content border-0 shadow">
-      <input type="hidden" name="idOficina" id="editIdOficina">
-      <input type="hidden" name="activo" id="editActivoOficina" value="1">
-      <div class="modal-header bg-dark text-white py-2 px-3">
-        <h6 class="modal-title font-weight-bold mb-0">
-          <i class="fa-solid fa-pen-to-square text-success mr-1"></i> Editar Oficina
-        </h6>
-        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
-      </div>
-      <div class="modal-body p-4 small">
-        <div class="form-group">
-          <label class="font-weight-bold">Nombre de la Oficina <span class="text-danger">*</span></label>
-          <input type="text" name="nombre" id="editNombreOficina" required class="form-control form-control-sm">
-        </div>
-        <div class="form-group">
-          <label class="font-weight-bold">Descripción</label>
-          <input type="text" name="descripcion" id="editDescripcionOficina" class="form-control form-control-sm">
-        </div>
-        <div class="form-group mb-0">
-          <label class="font-weight-bold">Color identificador</label>
-          <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-            <input type="color" name="color" id="editColorOficina" value="#00897b"
-              class="form-control form-control-sm p-1" style="width: 48px; height: 32px; cursor: pointer;">
-            <div class="d-flex align-items-center flex-wrap" style="gap: 6px;">
-              {% for c in paleta_colores %}
-              <button type="button" class="btn p-0 border rounded-circle"
-                onclick="document.getElementById('editColorOficina').value='{{ c }}'" title="Elegir color {{ c }}"
-                style="width: 22px; height: 22px; background-color: {{ c }};"></button>
-              {% endfor %}
-            </div>
-          </div>
-          <small class="form-text text-muted">Color de la etiqueta de esta oficina en el listado de usuarios y
-            encabezado.</small>
-        </div>
-      </div>
-      <div class="modal-footer py-2 px-3 justify-content-between">
-        <button type="button" class="btn btn-sm btn-cancelar-suave px-3" data-dismiss="modal">Cancelar</button>
-        <button type="submit" class="btn btn-sm btn-success font-weight-bold px-3">Actualizar</button>
-      </div>
-    </form>
-  </div>
-</div>
+{% include "modalOficina_add.html" %}
+{% include "modalOficina_update.html" %}
+{% include "modalOficina_delete.html" %}
 
 <script>
   function abrirModalEditarOficina(id, nombre, descripcion, color, activo) {
@@ -202,9 +114,9 @@
   }
 
   function confirmarEliminarOficina(id, nombre) {
-    if (confirm(`¿Está seguro de eliminar la oficina "${nombre}"?`)) {
-      eliminarEntidad(`/oficinas/${id}`);
-    }
+    document.getElementById('delIdOficina').value = id;
+    document.getElementById('delNomOficina').innerText = nombre;
+    $('#delete_Oficina').modal('show');
   }
 </script>
 {% endif %}

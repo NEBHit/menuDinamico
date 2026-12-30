@@ -1,0 +1,60 @@
+<div class="modal fade" id="edit_Menu" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form method="POST" action="/menus/editar" class="modal-content border-0 shadow">
+      <input type="hidden" name="idMenu" id="editIdMenu">
+      <input type="hidden" name="activo" id="editActivoMenu" value="1">
+      <div class="modal-header bg-dark text-white py-2 px-3">
+        <h6 class="modal-title font-weight-bold mb-0">
+          <i class="fa-solid fa-pen-to-square text-success mr-1"></i> Editar Opción de Menú
+        </h6>
+        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+      </div>
+      <div class="modal-body p-4 small">
+        <div class="form-group">
+          <label class="font-weight-bold">Título visible en el Menú <span class="text-danger">*</span></label>
+          <input type="text" name="titulo" id="editTituloMenu" required class="form-control form-control-sm">
+          <small class="form-text text-muted">Texto que verá el usuario en el menú lateral y en la pantalla de inicio.</small>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-md-7">
+            <label class="font-weight-bold">Ruta (URL) <span class="text-danger">*</span></label>
+            <input type="text" name="ruta" id="editRutaMenu" required class="form-control form-control-sm no-uppercase">
+            <small class="form-text text-muted">Dirección de uso interno (empieza con "/", sin espacios y única) e indica donde debe rutear en FastApi (Solo uso de Sistemas).</small>
+          </div>
+          <div class="form-group col-md-5">
+            <label class="font-weight-bold">Orden</label>
+            <input type="number" min="1" name="orden" id="editOrdenMenu" required class="form-control form-control-sm">
+            <small class="form-text text-muted">Posición en el menú (1 = primero). Si ya existe, reordena automáticamente los demás.</small>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="font-weight-bold">Ícono FontAwesome</label>
+          <input type="text" name="icono" id="editIconoMenu" class="form-control form-control-sm no-uppercase">
+          <small class="form-text text-muted">Clase del ícono que acompaña al título (ej. <code>fa-solid fa-folder-open</code>, <code>fa-solid fa-users</code>).</small>
+        </div>
+        <div class="form-group mb-0">
+          <label class="font-weight-bold">Oficinas a las que corresponde</label>
+          <div class="border rounded p-2 bg-light" style="max-height: 150px; overflow-y: auto;">
+            {% for ofi in oficinas %}
+            <div class="custom-control custom-checkbox mb-1">
+              <input type="checkbox" class="custom-control-input chk-edit-oficina" name="oficinasSeleccionadas"
+                value="{{ ofi.idOficina }}" id="editOfi_{{ ofi.idOficina }}">
+              <label class="custom-control-label d-flex align-items-center" for="editOfi_{{ ofi.idOficina }}"
+                style="cursor: pointer; text-transform: none !important; font-weight: 600 !important;">
+                <span class="badge px-2 py-1 text-white" style="background-color: {{ ofi.color or '#00897b' }};">
+                  {{ ofi.nombre }}
+                </span>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+          <small class="form-text text-muted">Si destildás una oficina, también se quita el permiso a los usuarios de esa oficina sobre este menú.</small>
+        </div>
+      </div>
+      <div class="modal-footer py-2 px-3 justify-content-between">
+        <button type="button" class="btn btn-sm btn-cancelar-suave px-3" data-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-sm btn-success font-weight-bold px-3">Actualizar</button>
+      </div>
+    </form>
+  </div>
+</div>

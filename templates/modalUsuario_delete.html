@@ -1,0 +1,22 @@
+<div class="modal fade" id="delete_Usuario" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-dark text-white py-2 px-3">
+        <h6 class="modal-title font-weight-bold mb-0"><i class="fa-solid fa-trash-can text-danger mr-1"></i> Eliminar Usuario</h6>
+        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+      </div>
+      <div class="modal-body p-4 small">
+        <input type="hidden" id="delIdUsuario">
+        <p class="mb-1">¿Está seguro de eliminar al usuario <strong id="delNomUsuario"></strong>?</p>
+        <small class="text-muted">Esta acción eliminará el usuario si no posee registros vinculados.</small>
+      </div>
+      <div class="modal-footer py-2 px-3 justify-content-between">
+        <button type="button" class="btn btn-sm btn-cancelar-suave px-3" data-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-sm btn-danger font-weight-bold px-3"
+          onclick="eliminarEntidad('/usuarios/' + document.getElementById('delIdUsuario').value)">
+          <i class="fa-solid fa-trash-can mr-1"></i> Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
